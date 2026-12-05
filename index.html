@@ -181,6 +181,143 @@ function generate(){
  msg.textContent="Website demo ready! Video processing engine is not connected yet.";
 }
 </script>
+<!-- PRAVIXO LOGIN SYSTEM -->
+<style>
+#pravixo-auth {
+  max-width: 380px;
+  margin: 30px auto;
+  padding: 22px;
+  background: #171b2e;
+  color: white;
+  border-radius: 15px;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+#pravixo-auth input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: 1px solid #555;
+  background: #fff;
+  color: #111;
+}
+#pravixo-auth button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  font-weight: bold;
+}
+#pravixo-auth p { overflow-wrap: anywhere; }
+</style>
 
+<div id="pravixo-auth">
+  <h2>Pravixo Clips AI</h2>
+  <h3>Login / Create Account</h3>
+
+  <input id="pr-email" type="email"
+    placeholder="Enter your email">
+
+  <input id="pr-password" type="password"
+    placeholder="Password (minimum 6 characters)">
+
+  <button id="pr-signup">Create Account</button>
+  <button id="pr-login">Login</button>
+  <button id="pr-logout" hidden>Logout</button>
+
+  <p id="pr-message">Welcome to Pravixo Clips AI!</p>
+  <p id="pr-user"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const PRAVIXO_URL = "https://zvlpyygnvxbrhukghgbr.supabase.co";
+const PRAVIXO_KEY = "sb_publishable_AWNe065bi8aHeMgOeZ7eCg_IXkrOBDu";
+
+const pravixoClient = window.supabase.createClient(
+  PRAVIXO_URL,
+  PRAVIXO_KEY
+);
+
+const prEmail = document.getElementById("pr-email");
+const prPassword = document.getElementById("pr-password");
+const prMessage = document.getElementById("pr-message");
+const prUser = document.getElementById("pr-user");
+const prLogout = document.getElementById("pr-logout");
+
+document.getElementById("pr-signup").onclick = async () => {
+  const email = prEmail.value.trim();
+  const password = prPassword.value;
+
+  if (!email || password.length < 6) {
+    prMessage.textContent =
+      "Enter a valid email and password of at least 6 characters.";
+    return;
+  }
+
+  const { data, error } = await pravixoClient.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo:
+        "https://pravixoclips.github.io/pravixo-clips-ai/"
+    }
+  });
+
+  prMessage.textContent = error
+    ? error.message
+    : data.session
+      ? "Account created and logged in!"
+      : "Account created! Check your email for confirmation.";
+};
+
+document.getElementById("pr-login").onclick = async () => {
+  const { data, error } = await pravixoClient.auth.signInWithPassword({
+    email: prEmail.value.trim(),
+    password: prPassword.value
+  });
+
+  prMessage.textContent = error
+    ? error.message
+    : "Login successful!";
+
+  if (data.user) showPrUser(data.user);
+};
+
+document.getElementById("pr-logout").onclick = async () => {
+  const { error } = await pravixoClient.auth.signOut();
+  prMessage.textContent = error
+    ? error.message
+    : "Logged out successfully!";
+};
+
+function showPrUser(user) {
+  prUser.textContent = "Logged in: " + user.email;
+  prLogout.hidden = false;
+}
+
+async function checkPrSession() {
+  const { data } = await pravixoClient.auth.getSession();
+
+  if (data.session) showPrUser(data.session.user);
+
+  pravixoClient.auth.onAuthStateChange((_event, session) => {
+    if (session) {
+      showPrUser(session.user);
+    } else {
+      prUser.textContent = "";
+      prLogout.hidden = true;
+    }
+  });
+}
+
+checkPrSession();
+ </script>
 </body>
   </html>
